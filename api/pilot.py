@@ -6,6 +6,7 @@ from itertools import combinations
 from pathlib import Path
 from statistics import mean
 from .accounts import connection
+from .orbits import Orbit
 from .mechanics import (
     Gravity,
     Motion,
@@ -21,6 +22,7 @@ from .mechanics import (
 
 QUESTIONS = json.loads((Path(__file__).parents[1] / "app/questions.json").read_text())
 STARTS = [
+    Orbit(law="synchronous"),
     Gravity(law="mass", mass=(1, 5)),
     Motion(law="push", mass=(1, 2)),
     Swing(law="heavy", mass=(1, 4)),
@@ -134,7 +136,12 @@ def calibration(rows):
             continue
         if row["choice"] not in ("0", "1", "2"):
             continue
-        model = {"gravity": Gravity, "motion": Motion, "pendulum": Swing}[row["room"]]
+        model = {
+            "gravity": Gravity,
+            "motion": Motion,
+            "pendulum": Swing,
+            "orbit": Orbit,
+        }[row["room"]]
         config = model.model_validate_json(row["settings"])
         groups[row["room"]].append(expected(config, row["label"]) == int(row["choice"]))
     return {

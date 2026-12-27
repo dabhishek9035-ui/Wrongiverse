@@ -55,7 +55,7 @@ export function Controls({
     />
   );
   const pair = (
-    key: "mass" | "length" | "radius",
+    key: "mass" | "length" | "radius" | "axis",
     label: string,
     min: number,
     max: number,
@@ -123,9 +123,11 @@ export function Controls({
           {source && source + " · "}
           {describe(s)}
         </p>
-        <button className="link fit-link" onClick={() => open("fit")}>
-          Fit a law to my predictions
-        </button>
+        {s.room !== "orbit" && (
+          <button className="link fit-link" onClick={() => open("fit")}>
+            Fit a law to my predictions
+          </button>
+        )}
         <hr />
         <h3>
           <SlidersHorizontal />
@@ -141,7 +143,17 @@ export function Controls({
               ? "Suspension"
               : "Environment"}
         </h3>
-        {s.room === "gravity" ? (
+        {s.room === "orbit" ? (
+          <>
+            {pair("axis", " axis", 9000, 26000, 500, "km")}
+            {control("eccentricity", "Eccentricity", 0, 0.25, 0.01, "")}
+            {control("planet", "Planet mass", 0.5, 3, 0.1, "M⊕")}
+            <p>
+              One playback spans one reference orbit of the slower satellite.
+              Sizes of spacecraft are exaggerated.
+            </p>
+          </>
+        ) : s.room === "gravity" ? (
           <>
             {control("height", "Drop height", 2, 30, 1, "m")}
             <div className="row air">
@@ -191,15 +203,17 @@ export function Controls({
               control("exponent", "Law exponent", 0.25, 1, 0.01, "")}
             {s.law === "push" &&
               control("loss", "Extra slowing", 0.1, 2, 0.1, "m/s²")}
-            {s.room !== "motion" && (
+            {(s.room === "gravity" || s.room === "pendulum") && (
               <button className="link" onClick={carry}>
                 Use {s.room === "gravity" ? "pendulum" : "gravity"} lab’s mass
                 law
               </button>
             )}
             <p>
-              {lab.help} Visual dimensions adapt to the viewport. Measurements
-              use SI units.
+              {lab.help} Visual dimensions adapt to the viewport.{" "}
+              {s.room === "orbit"
+                ? "Axes are measured in kilometres and periods in minutes."
+                : "Measurements use SI units."}
             </p>
           </div>
         )}

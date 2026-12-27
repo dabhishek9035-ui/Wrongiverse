@@ -1,0 +1,244 @@
+{
+  "population": "synthetic only",
+  "deployed": false,
+  "training_episodes": 1800,
+  "tests_per_policy": 400,
+  "assumed_learning_rate": {
+    "0.2": {
+      "orbit": {
+        "fixed": {
+          "mean_trials": 3,
+          "transfer": 0.75125,
+          "approx_95_interval": [
+            0.7267196240936821,
+            0.7757803759063179
+          ],
+          "reward": 0.60125
+        },
+        "gain": {
+          "mean_trials": 3,
+          "transfer": 0.785,
+          "approx_95_interval": [
+            0.7607109077979436,
+            0.8092890922020565
+          ],
+          "reward": 0.635
+        },
+        "learned": {
+          "mean_trials": 1.065,
+          "transfer": 0.6625,
+          "approx_95_interval": [
+            0.6395208904940985,
+            0.6854791095059014
+          ],
+          "reward": 0.60925
+        }
+      },
+      "gravity": {
+        "fixed": {
+          "mean_trials": 3,
+          "transfer": 0.7175,
+          "approx_95_interval": [
+            0.6931774849811516,
+            0.7418225150188484
+          ],
+          "reward": 0.5675
+        },
+        "gain": {
+          "mean_trials": 3,
+          "transfer": 0.7525,
+          "approx_95_interval": [
+            0.7279705440230257,
+            0.7770294559769741
+          ],
+          "reward": 0.6024999999999999
+        },
+        "learned": {
+          "mean_trials": 1,
+          "transfer": 0.65,
+          "approx_95_interval": [
+            0.6275172580806849,
+            0.6724827419193151
+          ],
+          "reward": 0.6
+        }
+      },
+      "motion": {
+        "fixed": {
+          "mean_trials": 3,
+          "transfer": 0.62,
+          "approx_95_interval": [
+            0.5771618140505623,
+            0.6628381859494377
+          ],
+          "reward": 0.47
+        },
+        "gain": {
+          "mean_trials": 3,
+          "transfer": 0.675,
+          "approx_95_interval": [
+            0.6340256819844173,
+            0.7159743180155828
+          ],
+          "reward": 0.525
+        },
+        "learned": {
+          "mean_trials": 2.395,
+          "transfer": 0.58375,
+          "approx_95_interval": [
+            0.5405747791785328,
+            0.6269252208214672
+          ],
+          "reward": 0.46399999999999997
+        }
+      },
+      "pendulum": {
+        "fixed": {
+          "mean_trials": 3,
+          "transfer": 0.745,
+          "approx_95_interval": [
+            0.7204742240854539,
+            0.7695257759145461
+          ],
+          "reward": 0.595
+        },
+        "gain": {
+          "mean_trials": 3,
+          "transfer": 0.80125,
+          "approx_95_interval": [
+            0.7772403007537634,
+            0.8252596992462367
+          ],
+          "reward": 0.65125
+        },
+        "learned": {
+          "mean_trials": 2.495,
+          "transfer": 0.74,
+          "approx_95_interval": [
+            0.7154889498603718,
+            0.7645110501396282
+          ],
+          "reward": 0.61525
+        }
+      }
+    },
+    "0.45": {
+      "orbit": {
+        "fixed": {
+          "mean_trials": 3,
+          "transfer": 0.88875,
+          "approx_95_interval": [
+            0.8683441432125953,
+            0.9091558567874047
+          ],
+          "reward": 0.73875
+        },
+        "gain": {
+          "mean_trials": 3,
+          "transfer": 0.915,
+          "approx_95_interval": [
+            0.8965709420903131,
+            0.933429057909687
+          ],
+          "reward": 0.765
+        },
+        "learned": {
+          "mean_trials": 1.63,
+          "transfer": 0.735,
+          "approx_95_interval": [
+            0.7105135124982075,
+            0.7594864875017925
+          ],
+          "reward": 0.6535
+        }
+      },
+      "gravity": {
+        "fixed": {
+          "mean_trials": 3,
+          "transfer": 0.83875,
+          "approx_95_interval": [
+            0.8158170915609536,
+            0.8616829084390464
+          ],
+          "reward": 0.68875
+        },
+        "gain": {
+          "mean_trials": 3,
+          "transfer": 0.85875,
+          "approx_95_interval": [
+            0.8366618264159142,
+            0.8808381735840858
+          ],
+          "reward": 0.70875
+        },
+        "learned": {
+          "mean_trials": 2.41,
+          "transfer": 0.83,
+          "approx_95_interval": [
+            0.8067592010283186,
+            0.8532407989716814
+          ],
+          "reward": 0.7094999999999999
+        }
+      },
+      "motion": {
+        "fixed": {
+          "mean_trials": 3,
+          "transfer": 0.8125,
+          "approx_95_interval": [
+            0.7768038529770971,
+            0.8481961470229029
+          ],
+          "reward": 0.6625
+        },
+        "gain": {
+          "mean_trials": 3,
+          "transfer": 0.87125,
+          "approx_95_interval": [
+            0.8415610326770742,
+            0.9009389673229258
+          ],
+          "reward": 0.72125
+        },
+        "learned": {
+          "mean_trials": 1.7975,
+          "transfer": 0.775,
+          "approx_95_interval": [
+            0.7423640495288111,
+            0.807635950471189
+          ],
+          "reward": 0.685125
+        }
+      },
+      "pendulum": {
+        "fixed": {
+          "mean_trials": 3,
+          "transfer": 0.86375,
+          "approx_95_interval": [
+            0.8419056372441189,
+            0.8855943627558811
+          ],
+          "reward": 0.71375
+        },
+        "gain": {
+          "mean_trials": 3,
+          "transfer": 0.915,
+          "approx_95_interval": [
+            0.8965709420903131,
+            0.933429057909687
+          ],
+          "reward": 0.765
+        },
+        "learned": {
+          "mean_trials": 2.495,
+          "transfer": 0.855,
+          "approx_95_interval": [
+            0.8327378142968688,
+            0.8772621857031312
+          ],
+          "reward": 0.73025
+        }
+      }
+    }
+  }
+}

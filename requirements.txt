@@ -8,3 +8,4 @@ numpy
 scipy
 Pillow
 argon2-cffi
+sympy>=1.12

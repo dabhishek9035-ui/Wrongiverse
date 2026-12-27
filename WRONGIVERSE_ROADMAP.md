@@ -175,6 +175,8 @@ Use a central observatory for navigation. Allow free movement between stations a
 
 ## V3 · Research platform
 
+**Local research preview.** The [V3 research notes](RESEARCH.md) document the implemented experiments, tests and limits. The app includes an orbital sandbox, a six-prediction gravity fit, an OpenAI interpreter and coach, and a read-only playback viewer. The learned policy and PySR worker run offline. Classroom calibration, independent subject review and promotion of new equations remain open.
+
 **Entry gate:** V2 has reproducible experiments, a reviewed evaluation set and enough consented evidence to justify the specific research question. Treat each research track as independently optional.
 
 | Track | Implementation sequence | Promotion gate |
@@ -189,10 +191,12 @@ Complete text-to-3D generation is an optional research experiment. Generated sce
 
 ### V3 release checklist
 
-- [ ] Novel laws remain isolated from the verified reference library. Every promoted model has provenance, tests, validity limits and a rollback path.
-- [ ] Candidate equations are compared on unseen conditions. Equally plausible relationships remain visible as alternatives.
-- [ ] Research policies can be disabled independently. The V2 experiment selector remains available as a fallback.
-- [ ] Research reports distinguish simulated learner results from observed student outcomes and disclose uncertainty.
+- [x] Novel equations remain isolated from the reference library. Only an unambiguous supported law can be applied after confirmation.
+- [ ] Before promoting any new model, collect provenance, independent validation, subject review, validity limits and a rollback path. No novel equation has been promoted.
+- [x] The gravity fit compares candidate equations on a held-out condition and keeps near-tied alternatives visible.
+- [x] The learned policy runs separately from the application. The V2 selector remains active.
+- [x] Research reports distinguish simulated learner results from observed student outcomes and disclose uncertainty.
+- [ ] Evaluate classroom outcomes and accessibility with consent before extending the preview to a larger study.
 
 ## Ownership and first actions
 

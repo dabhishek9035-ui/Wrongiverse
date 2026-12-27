@@ -4,6 +4,7 @@ import math
 from typing import Annotated, Literal
 from pydantic import BaseModel, Field, ConfigDict
 from scipy.special import ellipk
+from . import orbits
 
 Mass = Annotated[float, Field(ge=0.5, le=10)]
 Length = Annotated[float, Field(ge=0.5, le=3)]
@@ -42,13 +43,16 @@ class Swing(Experiment):
     exponent: float = Field(default=0.5, ge=0.25, le=1)
 
 
-Settings = Annotated[Gravity | Motion | Swing, Field(discriminator="room")]
+Settings = Annotated[
+    Gravity | Motion | Swing | orbits.Orbit, Field(discriminator="room")
+]
 MODELS = {
+    "orbit": orbits.LAWS,
     "gravity": ["mass", "size", "equal", "drag"],
     "motion": ["push", "inertia", "frictionless", "instant"],
     "pendulum": ["heavy", "long", "ideal", "same"],
 }
-REAL = {"gravity": "drag", "motion": "inertia", "pendulum": "ideal"}
+REAL = {"gravity": "drag", "motion": "inertia", "pendulum": "ideal", "orbit": "kepler"}
 
 
 def coast(s, i, law):
@@ -62,6 +66,8 @@ def coast(s, i, law):
 
 
 def value(s, i, law):
+    if isinstance(s, orbits.Orbit):
+        return orbits.minutes(s, i, law)
     if isinstance(s, Motion):
         return coast(s, i, law)[2]
     if isinstance(s, Swing):
@@ -85,6 +91,8 @@ def value(s, i, law):
 
 
 def expected(s, law):
+    if isinstance(s, orbits.Orbit):
+        return orbits.outcome(s, law)
     if isinstance(s, Motion):
         v, w, _ = coast(s, 0, law)
         return 2 if w < 1e-8 else 0 if math.isclose(w, v) else 1
@@ -93,6 +101,8 @@ def expected(s, law):
 
 
 def options(s):
+    if isinstance(s, orbits.Orbit):
+        return orbits.experiments(s)
     if isinstance(s, Motion):
         return [
             (

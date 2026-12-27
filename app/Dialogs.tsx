@@ -13,12 +13,16 @@ import {
 import { Plot, Times } from "./Simulator";
 import { api, type Entry } from "./notebook";
 import questions from "./questions.json";
+import { Coach } from "./Agents";
+import { Discovery } from "./Discovery";
 export function Report({
   entry: e,
+  probe,
   next,
   review,
 }: {
   entry: Entry;
+  probe: (name: string, config: Settings) => void;
   next: () => void;
   review: () => void;
 }) {
@@ -48,6 +52,7 @@ export function Report({
         </p>
       )}
       <p>{explanation(s)}</p>
+      <Coach entry={e} probe={probe} />
       <details>
         <summary>Possible explanations</summary>
         <p>
@@ -210,9 +215,16 @@ export function Fit({
     [error, fail] = useState(""),
     [proposal, propose] = useState<Settings | null>(null);
   const motion = s.room === "motion";
+  const [extended, extend] = useState(false);
+  if (extended) return <Discovery apply={apply} />;
   return (
     <>
       <h2>Fit your prediction</h2>
+      {s.room === "gravity" && (
+        <button className="link" onClick={() => extend(true)}>
+          Discover equations with six predictions →
+        </button>
+      )}
       <p>
         {s.room === "motion"
           ? "Cart A leaves a push at 4 m/s. On a frictionless track, predict its speed one and two seconds later."

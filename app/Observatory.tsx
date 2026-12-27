@@ -49,7 +49,27 @@ function Station({ node, seed, visit }: { node: Point } & Props) {
       onPointerOver={() => set(true)}
       onPointerOut={() => set(false)}
     >
-      {s.room === "gravity" ? (
+      {s.room === "orbit" ? (
+        <>
+          <Pad plan={plan} />
+          <group position-y={4} rotation-z={-0.26}>
+            <mesh>
+              <sphereGeometry args={[3.15, 56, 40]} />
+              <meshStandardMaterial
+                color="#2679af"
+                metalness={0.22}
+                roughness={0.51}
+              />
+            </mesh>
+            <Ring r={5.3} y={0} c="#74ffe0" w={0.09} />
+            <Ring r={6.4} y={0} c="#9acfff" w={0.04} />
+            <mesh position={[5.3, 0, 0]}>
+              <sphereGeometry args={[0.55, 20, 16]} />
+              <meshBasicMaterial color="#ffb177" />
+            </mesh>
+          </group>
+        </>
+      ) : s.room === "gravity" ? (
         <>
           <Pad plan={plan} />
           {colors.map((c, i) => (
@@ -120,8 +140,8 @@ function MapScene({
   useFrame(({ camera, size }) => {
     camera.zoom =
       (vertical
-        ? Math.min(size.width / 17, size.height / 31)
-        : Math.min(size.width / 45, size.height / 24)) * travel.zoom;
+        ? Math.min(size.width / 17, size.height / 32)
+        : Math.min(size.width / 57, size.height / 26)) * travel.zoom;
     camera.position.set(travel.x, 20, travel.z + 39);
     camera.lookAt(travel.x, 0, travel.z);
     camera.updateProjectionMatrix();

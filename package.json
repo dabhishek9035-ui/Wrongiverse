@@ -8,8 +8,9 @@
   },
   "scripts": {
     "build": "next build --webpack",
-    "test": "python -m pytest -q && node --experimental-strip-types --test tests/mechanics.mjs",
-    "test:browser": "node tests/browser.mjs && node tests/v2.mjs && node tests/history.mjs",
+    "test": "python -m pytest -q && node --experimental-strip-types --test tests/mechanics.mjs tests/orbit.mjs",
+    "test:browser": "node tests/browser.mjs && node tests/v2.mjs && node tests/history.mjs && node tests/v3.mjs",
+    "policies": "python -m api.policies",
     "pilot": "python -m api.pilot",
     "dev": "concurrently -k \"python -m uvicorn api.main:app --port 8765\" \"next dev --webpack -H 127.0.0.1\""
   },

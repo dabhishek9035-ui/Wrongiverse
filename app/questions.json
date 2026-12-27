@@ -1,4 +1,20 @@
 {
+  "orbit": [
+    {
+      "title": "Farther from home",
+      "text": "One circular orbit has four times the radius of another around the same planet. How long does the outer orbit take?",
+      "options": ["Four times as long", "Eight times as long", "The same time"],
+      "correct": 1,
+      "why": "Period scales as radius to the power 3/2, so the ratio is eight."
+    },
+    {
+      "title": "A denser planet",
+      "text": "A planet has twice the mass. At the same orbital radius, what happens to the period?",
+      "options": ["It halves", "It doubles", "It is divided by √2"],
+      "correct": 2,
+      "why": "At fixed orbit size, period scales with the inverse square root of the planet’s mass."
+    }
+  ],
   "gravity": [
     {
       "title": "On the Moon",

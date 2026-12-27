@@ -11,6 +11,8 @@ import {
   ArrowDownToLine,
   MoveRight,
   Timer,
+  Satellite,
+  Sparkles,
 } from "lucide-react";
 import {
   catalog,
@@ -29,9 +31,12 @@ import { Account, HistoryPanel } from "./NotebookPanels";
 import { Controls } from "./Controls";
 import { Simulator } from "./Simulator";
 import { Prediction, Report, Reflection, Fit } from "./Dialogs";
+import { Guide } from "./Agents";
+import { useLive } from "./Sharing";
 const Observatory = dynamic(() => import("./Observatory"), { ssr: false });
 
 type Panel =
+  | "guide"
   | "account"
   | "history"
   | "help"
@@ -69,10 +74,12 @@ function initial() {
     gravity: fresh(defaults.gravity),
     motion: fresh(defaults.motion),
     pendulum: fresh(defaults.pendulum),
+    orbit: fresh(defaults.orbit),
   };
 }
-const icons = [ArrowDownToLine, MoveRight, Timer];
+const icons = [ArrowDownToLine, MoveRight, Timer, Satellite];
 export default function App() {
+  const host = useLive();
   const notebook = useNotebook();
   const [labs, setLabs] = useState(initial),
     [room, go] = useState<Room | null>(null),
@@ -90,6 +97,7 @@ export default function App() {
     { s, belief, source, entry } = workspace;
   useEffect(() => {
     const sync = () => {
+      host.stop();
       const hash = location.hash.slice(1) as Room;
       go(rooms.includes(hash) ? hash : null);
       start(false);
@@ -114,6 +122,7 @@ export default function App() {
     if (m === "belief") edit(belief);
   }
   function visit(r: Room | null) {
+    host.stop();
     go(r);
     open(null);
     start(false);
@@ -153,11 +162,19 @@ export default function App() {
   }
   function interpret() {
     request(async () => {
-      const data = await api("v2/interpret", { text: draft, room: s.room });
-      if (data.question) throw Error(data.question);
-      const next = chooseLaw(s, data.law);
+      const data = await api("v3/agents/interpret", {
+        text: draft,
+        room: s.room,
+      });
+      if (data.question)
+        throw Error([data.notice, data.question].filter(Boolean).join(" · "));
+      const next = data.setup || chooseLaw(s, data.law);
       if (next.room === "gravity") next.air = data.air;
-      update(next, draft, data.source);
+      update(
+        next,
+        draft,
+        [data.source, data.notice].filter(Boolean).join(" · "),
+      );
     });
   }
   const base = { setup: s, belief, seed: workspace.seed };
@@ -215,7 +232,19 @@ export default function App() {
   }
   function next() {
     const [, name, config] = entry!.result!.next!;
-    commit({ ...workspace, s: config, entry: undefined, name, saved: false });
+    probe(name, config);
+  }
+  function probe(name: string, config: Settings) {
+    const changed = config.law !== workspace.s.law;
+    commit({
+      ...workspace,
+      s: config,
+      belief: changed ? lawTitle(config) : workspace.belief,
+      source: changed ? "Reasoning coach" : workspace.source,
+      entry: undefined,
+      name,
+      saved: false,
+    });
     open("predict");
   }
   const actions = { busy, request, notebook };
@@ -284,6 +313,10 @@ export default function App() {
       {!room ? (
         <>
           <Observatory seed={seed} visit={visit} />
+          <button className="guide-launch" onClick={() => open("guide")}>
+            <Sparkles />
+            Build from a belief
+          </button>
           <button
             className="shuffle"
             onClick={() => {
@@ -293,6 +326,7 @@ export default function App() {
                 gravity: fresh(defaults.gravity, n),
                 motion: fresh(defaults.motion, n),
                 pendulum: fresh(defaults.pendulum, n),
+                orbit: fresh(defaults.orbit, n),
               });
             }}
           >
@@ -315,6 +349,7 @@ export default function App() {
             }}
           />
           <Simulator
+            host={host}
             key={room + version}
             {...{
               s,
@@ -353,6 +388,14 @@ export default function App() {
             <p role="alert">{error || notebook.notice}</p>
           )}
           {modal === "account" && <Account {...actions} reset={reset} />}
+          {modal === "guide" && (
+            <Guide
+              apply={(s, belief, source) => {
+                visit(s.room);
+                commit({ ...fresh(s, seed), belief, source });
+              }}
+            />
+          )}
           {modal === "history" && (
             <HistoryPanel
               {...actions}
@@ -379,7 +422,8 @@ export default function App() {
                 Sign in for a private notebook on this server.
               </p>
               <p>
-                If configured, AI receives belief text and Moon reflections.
+                If configured, OpenAI receives belief text and Moon reflections.
+                Asking the coach also sends your current trial and explanation.
                 Physical measurements are computed locally and independently
                 checked by the API.
               </p>
@@ -391,6 +435,7 @@ export default function App() {
               <textarea
                 autoFocus
                 aria-label="Your belief"
+                disabled={busy}
                 value={draft}
                 maxLength={500}
                 onChange={(e) => edit(e.target.value)}
@@ -425,6 +470,7 @@ export default function App() {
           {modal === "report" && entry && (
             <Report
               entry={entry}
+              probe={probe}
               next={next}
               review={() => {
                 later(false);

@@ -14,6 +14,14 @@ try {
   p.on("console", (m) => {
     if (m.type() === "error") console.log(m.text().slice(0, 280));
   });
+  await p.route("**/api/v3/agents/interpret", (r) =>
+    r.fulfill({
+      json: { room: "gravity", law: "size", air: false, source: "Local rules" },
+    }),
+  );
+  await p.route("**/api/tutor/respond", (r) =>
+    r.fulfill({ json: { question: "What would change with air?" } }),
+  );
   await p.goto("http://127.0.0.1:3000", { timeout: 90000 });
   await p.getByRole("button", { name: "Gravity", exact: true }).click();
   await p.waitForTimeout(4500);

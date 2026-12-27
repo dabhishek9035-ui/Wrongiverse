@@ -1,0 +1,261 @@
+.guide-launch {
+  position: absolute;
+  bottom: 4%;
+  left: 2vw;
+  background: var(--mint);
+  color: #09232c;
+  z-index: 3;
+  padding: 13px 18px;
+  box-shadow: 0 5px 20px #09253588;
+}
+.guide-launch:hover {
+  color: #091617;
+  background: #b0ffef;
+}
+.agent-status,
+.coach h3 {
+  color: var(--mint);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.agent-status button {
+  margin-left: auto;
+  border: 1px solid var(--line);
+}
+.examples button {
+  font-size: 12px;
+  padding: 5px 0;
+  text-align: left;
+  color: #b8cbea;
+}
+.coach,
+.fit-score {
+  padding: 15px;
+  border-radius: 13px;
+  background: #132135;
+  border: 1px solid #254052;
+  margin: 15px 0;
+}
+.coach form {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.coach input {
+  min-width: 0;
+}
+.coach strong {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mint);
+}
+.orbit .view {
+  background:
+    radial-gradient(ellipse at 45% 35%, #0e234d77, #03081ac9),
+    url("/orbit.webp") top center/100% 315%;
+}
+.orbit .telemetry {
+  top: auto;
+  bottom: 16%;
+  pointer-events: none;
+}
+.orbit .view:only-child .telemetry {
+  bottom: 17%;
+}
+.orbit .results {
+  top: auto !important;
+  bottom: calc(4% + 81px);
+}
+.orbit:has(.results) .telemetry {
+  display: none;
+}
+.orbit .view .tag {
+  padding: 5px 8px;
+  font-size: 12px;
+}
+nav {
+  gap: 2px;
+  margin-left: 2vw;
+}
+@media (max-width: 1250px) {
+  nav button {
+    padding: 9px;
+  }
+  .history span {
+    display: none;
+  }
+}
+@media (max-width: 1020px) {
+  .account span {
+    display: none;
+  }
+  nav button {
+    font-size: 12px;
+  }
+  nav {
+    margin-left: 1vw;
+  }
+}
+@media (max-width: 890px) {
+  nav button {
+    padding: 7px 5px;
+  }
+  .brand {
+    font-size: 17px;
+  }
+  .brand svg {
+    width: 23px;
+  }
+  .station {
+    font-size: 12px;
+    padding: 10px 11px;
+  }
+}
+@media (max-width: 760px) {
+  nav {
+    margin-left: 0;
+  }
+  .guide-launch {
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 60px;
+    padding: 10px 16px;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+  .star-map {
+    inset: 14% 0 19%;
+  }
+  .hub-title {
+    top: 2%;
+  }
+  .station {
+    font-size: 12px;
+  }
+  .orbit .view:only-child .telemetry {
+    bottom: 16%;
+  }
+  .orbit .view .tag {
+    font-size: 10px;
+  }
+  .orbit .views:has(.view + .view) .telemetry {
+    bottom: auto;
+  }
+  .orbit .results {
+    bottom: 73px;
+  }
+}
+@media (max-width: 390px) {
+  nav button {
+    padding: 8px 2px;
+    font-size: 11px;
+  }
+  .hub-title p {
+    font-size: 12px;
+  }
+}
+.fit-values {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+}
+.fit-score p {
+  font-size: 12px;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+.fit-score strong {
+  color: var(--mint);
+}
+.broadcast {
+  position: absolute;
+  right: 22px;
+  top: 30px;
+  display: flex;
+  align-items: center;
+  z-index: 4;
+  font-size: 12px;
+  gap: 5px;
+  border: 1px solid var(--line);
+  background: #0d1729ed;
+  border-radius: 10px;
+  color: var(--mint);
+}
+.broadcast > span {
+  padding: 0 6px;
+}
+.broadcast a {
+  color: white;
+}
+.broadcast button {
+  font-size: 12px;
+  padding: 9px;
+}
+.broadcast svg {
+  width: 15px;
+}
+.watch {
+  display: grid;
+  height: 100dvh;
+  grid-template-columns: 100%;
+  grid-template-rows: 56px minmax(0, 1fr);
+}
+.watch header {
+  display: flex;
+  gap: 24px;
+  height: 56px;
+}
+.watch header strong {
+  color: var(--mint);
+}
+.watch-status {
+  display: grid;
+  place-items: center;
+  height: 100dvh;
+}
+.watch section {
+  height: 100%;
+}
+@media (max-width: 1230px) {
+  .broadcast:has(a) {
+    top: auto;
+    bottom: 8px;
+    right: 8px;
+  }
+  .broadcast:has(a) + .switcher ~ .toolbar {
+    bottom: 52px;
+  }
+}
+@media (max-width: 860px) {
+  .broadcast {
+    right: 5px;
+    top: 23px;
+  }
+  .broadcast button span {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .broadcast {
+    top: 14px;
+  }
+  .broadcast:has(a) {
+    top: 57px;
+    right: 6px;
+    bottom: auto;
+  }
+  .broadcast:has(a) + .switcher ~ .toolbar {
+    bottom: 10px;
+  }
+  .broadcast > span {
+    display: none;
+  }
+  .watch header {
+    font-size: 11px;
+  }
+  .watch .toolbar {
+    pointer-events: none;
+  }
+}

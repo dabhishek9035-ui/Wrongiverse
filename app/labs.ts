@@ -1,6 +1,14 @@
 import { initial, laws, trajectory, type Setup } from "./physics.ts";
 
-export const rooms = ["gravity", "motion", "pendulum"] as const;
+import {
+  orbitCatalog,
+  orbital,
+  minutes,
+  minutesPerSecond,
+  orbitAt,
+  type Orbital,
+} from "./orbits.ts";
+export const rooms = ["gravity", "motion", "pendulum", "orbit"] as const;
 export type Room = (typeof rooms)[number];
 export const motionLaws = {
   push: "Motion needs a continuous push",
@@ -33,8 +41,9 @@ export type Swing = {
   angle: number;
   exponent: number;
 };
-export type Settings = Gravity | Motion | Swing;
+export type Settings = Gravity | Motion | Swing | Orbital;
 export const defaults: Record<Room, Settings> = {
+  orbit: orbital,
   gravity: { room: "gravity", ...initial },
   motion: {
     room: "motion",
@@ -56,6 +65,7 @@ export const defaults: Record<Room, Settings> = {
   },
 };
 export const catalog = {
+  orbit: orbitCatalog,
   gravity: {
     title: "Gravity",
     action: "Drop",
@@ -117,6 +127,13 @@ export function lawTitle(s: Settings): string {
   return catalog[s.room].laws[s.law];
 }
 export function describe(s: Settings) {
+  if (s.room === "orbit")
+    return {
+      synchronous: "Period is fixed at the 10,000 km orbit value.",
+      uniform: "Doubling orbit size doubles the period.",
+      payload: "Period scales with the inverse square root of payload mass.",
+      kepler: "Period scales with orbit size to the power 1.5.",
+    }[s.law];
   if (s.room === "motion")
     return {
       push: "After release, an extra " + s.loss + " m/s² slows both carts.",
@@ -142,6 +159,8 @@ export function describe(s: Settings) {
         ".";
 }
 export function explanation(s: Settings) {
+  if (s.room === "orbit")
+    return "At a fixed planet mass, period is proportional to the semi-major axis raised to 3/2. Doubling that axis takes about 2.83 times as long. Satellite mass cancels from the test-particle equations.";
   if (s.room === "motion")
     return s.friction
       ? "Once the push ends, friction opposes motion. It reduces speed by μg each second until the cart stops."
@@ -153,6 +172,13 @@ export function explanation(s: Settings) {
     : "In a vacuum both spheres land together. Force and inertia scale together, so a = mg/m = g.";
 }
 export function chooseLaw(s: Settings, law: string): Settings {
+  if (s.room === "orbit" && Object.hasOwn(orbitCatalog.laws, law))
+    return {
+      ...s,
+      law: law as Orbital["law"],
+      mass: law === "payload" ? [4, 1] : [1, 1],
+      axis: law === "payload" ? [14000, 14000] : [10000, 20000],
+    };
   if (!Object.hasOwn(catalog[s.room].laws, law))
     throw new Error(
       "This law requires another lab. Open its station to use it.",
@@ -171,6 +197,7 @@ export function chooseLaw(s: Settings, law: string): Settings {
       law: law as Motion["law"],
       friction: law === "frictionless" ? 0.1 : s.friction,
     };
+  if (s.room === "orbit") throw Error("Unsupported orbit law");
   return {
     ...s,
     law: law as Swing["law"],
@@ -268,6 +295,7 @@ export function swing(s: Swing, i: number, t: number, real = false) {
   return wave[j] + (wave[j + 1] - wave[j]) * (phase - j);
 }
 export function measure(s: Settings, real = false) {
+  if (s.room === "orbit") return [0, 1].map((i) => minutes(s, i, real));
   return [0, 1].map((i) =>
     s.room === "gravity"
       ? trajectory(s, i, real).impact
@@ -277,6 +305,8 @@ export function measure(s: Settings, real = false) {
   );
 }
 export function sample(s: Settings, i: number, t: number, real = false) {
+  if (s.room === "orbit")
+    return (i ? -1 : 1) * orbitAt(s, i, t * minutesPerSecond(s), real).x;
   return s.room === "gravity"
     ? trajectory(s, i, real).remaining(t)
     : s.room === "motion"
@@ -284,6 +314,7 @@ export function sample(s: Settings, i: number, t: number, real = false) {
       : swing(s, i, t, real);
 }
 export function duration(s: Settings, compare: boolean) {
+  if (s.room === "orbit") return 8;
   const max = Math.max(...measure(s), ...(compare ? measure(s, true) : []));
   return s.room === "motion"
     ? s.pushTime + 3
@@ -293,6 +324,17 @@ export function duration(s: Settings, compare: boolean) {
 }
 export function conditions(s: Settings) {
   const common = "A / B · " + s.mass.join(" / ") + " kg";
+  if (s.room === "orbit")
+    return (
+      common +
+      " · axes " +
+      s.axis.join(" / ") +
+      " km · e " +
+      s.eccentricity +
+      " · " +
+      s.planet +
+      " Earth masses"
+    );
   if (s.room === "gravity")
     return (
       common +
@@ -319,6 +361,8 @@ export function conditions(s: Settings) {
   );
 }
 export function fit(s: Settings, first: number, second: number) {
+  if (s.room === "orbit")
+    throw Error("Use the orbital controls to test a period law.");
   if (![first, second].every((n) => n > 0 && Number.isFinite(n)))
     throw Error("Enter two positive measurements.");
   if (s.room === "motion") {

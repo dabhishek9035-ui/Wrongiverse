@@ -2,6 +2,12 @@ import type { Settings, Room } from "./labs.ts";
 
 // Scene units are normalized for display. Simulation values remain SI.
 export const kits = {
+  orbit: {
+    mounts: [0, 0],
+    camera: [20, 16, 0, 15],
+    instrument: "period",
+    depth: 7,
+  },
   gravity: {
     mounts: [-2.85, 2.85],
     camera: [17.5, 16, 3.64, 7.56],
@@ -22,6 +28,7 @@ export const kits = {
   },
 };
 export const colorsByLab = {
+  orbit: "#69f2cf",
   gravity: "#5de8ff",
   motion: "#ffaa5b",
   pendulum: "#ba9aff",
@@ -58,14 +65,16 @@ export function layout(s: Settings, seed: number, limit = 20) {
 }
 export type Layout = ReturnType<typeof layout>;
 export function stations(seed: number, vertical = false) {
-  const row = (["gravity", "motion", "pendulum"] as Room[]).map((room, i) => ({
-    room,
-    x: vertical ? -3.3 : (i - 1) * 13.3,
-    z: vertical
-      ? (i - 1) * 19
-      : (i === 1 ? -4 : 1.1) + Math.sin(seed + i) * 0.48,
-    r: vertical ? 3.9 : 5.2,
-  }));
+  const row = (["gravity", "motion", "pendulum", "orbit"] as Room[]).map(
+    (room, i) => ({
+      room,
+      x: vertical ? -3.3 : (i - 1.5) * 13.3,
+      z: vertical
+        ? (i - 1.5) * 16
+        : (i === 1 || i === 2 ? -2.9 : 2.1) + Math.sin(seed + i) * 0.48,
+      r: vertical ? 3.9 : 5.2,
+    }),
+  );
   if (
     !row.every((s, i) =>
       row.every(

@@ -24,6 +24,9 @@ import {
 } from "./labs";
 const Gravity = dynamic(() => import("./Scene"), { ssr: false });
 const Apparatus = dynamic(() => import("./Apparatus"), { ssr: false });
+const OrbitView = dynamic(() => import("./OrbitView"), { ssr: false });
+import { minutesPerSecond, orbitAt } from "./orbits";
+import { Broadcast, type Snapshot, type Host } from "./Sharing";
 
 export function Times({ s, compare }: { s: Settings; compare: boolean }) {
   return (
@@ -44,24 +47,32 @@ export function Times({ s, compare }: { s: Settings; compare: boolean }) {
 }
 export function Plot({ s }: { s: Settings }) {
   const end = duration(s, true),
-    low = s.room === "pendulum" ? -s.angle : 0;
+    low =
+      s.room === "orbit"
+        ? -Math.max(...s.axis) * (1 + s.eccentricity)
+        : s.room === "pendulum"
+          ? -s.angle
+          : 0;
   const top =
-    s.room === "gravity"
-      ? s.height
-      : s.room === "pendulum"
-        ? s.angle
-        : Math.max(...measure(s), ...measure(s, true), 0.1);
+    s.room === "orbit"
+      ? -low
+      : s.room === "gravity"
+        ? s.height
+        : s.room === "pendulum"
+          ? s.angle
+          : Math.max(...measure(s), ...measure(s, true), 0.1);
   return (
     <figure>
       <figcaption>
-        {catalog[s.room].axis} over time (s) · dashed lines show real physics
+        {catalog[s.room].axis} over time ({s.room === "orbit" ? "min" : "s"}) ·
+        dashed lines show real physics
       </figcaption>
       <svg viewBox="0 0 340 128" role="img" aria-label="Measured trajectories">
         <path d="M34 10V105H328" fill="none" stroke="#51617c" />
         <text y="15">{+top.toFixed(1)}</text>
-        <text y="106">{low}</text>
+        <text y="106">{+low.toFixed(1)}</text>
         <text x="295" y="123">
-          {end.toFixed(2)}
+          {(s.room === "orbit" ? minutesPerSecond(s) * end : end).toFixed(2)}
         </text>
         {[false, true].flatMap((ref) =>
           [0, 1].map((i) => {
@@ -91,6 +102,8 @@ export function Plot({ s }: { s: Settings }) {
   );
 }
 type Props = {
+  host?: Host;
+  viewer?: Snapshot;
   s: Settings;
   seed: number;
   launch: boolean;
@@ -100,6 +113,8 @@ type Props = {
   paused: boolean;
 };
 export function Simulator({
+  host,
+  viewer,
   s,
   seed,
   launch,
@@ -122,6 +137,25 @@ export function Simulator({
     clock.current = t;
     tick(t);
   }
+  useEffect(() => {
+    if (host)
+      host.current.current = {
+        setup: s,
+        seed,
+        time,
+        running: running && !paused,
+        compare,
+        speed,
+      };
+  }, [host, s, seed, time, running, paused, compare, speed]);
+  useEffect(() => {
+    if (!viewer) return;
+    split(viewer.compare);
+    rate(viewer.speed);
+    const limit = duration(viewer.setup, viewer.compare);
+    seek(Math.min(viewer.time, limit));
+    run(viewer.running && viewer.time < limit);
+  }, [viewer]);
   function reset() {
     run(false);
     seek(0);
@@ -155,7 +189,8 @@ export function Simulator({
   const lab = catalog[s.room];
   return (
     <section className={"simulation " + s.room}>
-      <div className="switcher">
+      {host && <Broadcast host={host} />}
+      <div className="switcher" inert={!!viewer}>
         {["Your universe", "Compare"].map((a, i) => (
           <button
             key={a}
@@ -191,7 +226,29 @@ export function Simulator({
                   {refMode ? "Real physics" : "Your universe"}
                 </b>
               )}
-              {s.room === "gravity" ? (
+              {s.room === "orbit" ? (
+                <>
+                  <OrbitView {...props} s={s} />
+                  <div className="telemetry">
+                    {[0, 1]
+                      .map((i) => {
+                        const p = orbitAt(
+                          s,
+                          i,
+                          time * minutesPerSecond(s),
+                          refMode,
+                        );
+                        return (
+                          (i ? "B" : "A") +
+                          " " +
+                          Math.hypot(p.vx, p.vy).toFixed(2) +
+                          " km/s"
+                        );
+                      })
+                      .join(" · ")}
+                  </div>
+                </>
+              ) : s.room === "gravity" ? (
                 <Gravity s={s} {...props} />
               ) : (
                 <Apparatus {...props} s={s} />
@@ -229,9 +286,11 @@ export function Simulator({
         >
           <Crosshair />
         </button>
-        <button title="Expand view" onClick={() => expand(!wide)}>
-          {wide ? <Minimize2 /> : <Maximize2 />}
-        </button>
+        {!viewer && (
+          <button title="Expand view" onClick={() => expand(!wide)}>
+            {wide ? <Minimize2 /> : <Maximize2 />}
+          </button>
+        )}
       </div>
       {done && (
         <div className="results">
@@ -239,7 +298,7 @@ export function Simulator({
           {report && <button onClick={report}>View report</button>}
         </div>
       )}
-      <div className="toolbar">
+      <div className="toolbar" inert={!!viewer}>
         <button
           className="play"
           onClick={() => {
@@ -261,7 +320,9 @@ export function Simulator({
         </button>
         <div className="readout">
           <Timer />
-          {time.toFixed(2)} s
+          {s.room === "orbit"
+            ? (time * minutesPerSecond(s)).toFixed(1) + " min"
+            : time.toFixed(2) + " s"}
         </div>
         <input
           type="range"
