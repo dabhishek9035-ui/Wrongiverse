@@ -1,0 +1,13 @@
+node_modules/
+.next/
+next-env.d.ts
+.env*
+!.env.example
+*.sqlite*
+*.blend1
+*.tsbuildinfo
+__pycache__/
+.pytest_cache/
+*.log
+tests/*.png
+.venv/

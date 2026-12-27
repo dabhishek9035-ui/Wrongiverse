@@ -1,0 +1,54 @@
+{
+  "gravity": [
+    {
+      "title": "On the Moon",
+      "text": "An astronaut releases a hammer and a feather from the same height in a lunar vacuum. Which lands first?",
+      "options": ["Hammer", "Feather", "Together"],
+      "correct": 2,
+      "why": "Both land together. Without air, their acceleration is the same."
+    },
+    {
+      "title": "Two sealed capsules",
+      "text": "Two capsules with equal shape and size fall through still air. One holds more ballast. Which experiences less deceleration from drag at the same speed?",
+      "options": ["Heavier capsule", "Lighter capsule", "Equal deceleration"],
+      "correct": 0,
+      "why": "The same drag force produces less deceleration for the heavier capsule because acceleration is force divided by mass."
+    }
+  ],
+  "motion": [
+    {
+      "title": "Spacewalk",
+      "text": "A probe is moving when its thruster shuts off. There is no external force. What happens next?",
+      "options": ["It stops", "It keeps its velocity", "It slows gradually"],
+      "correct": 1,
+      "why": "No net force means zero acceleration. Velocity stays constant."
+    },
+    {
+      "title": "Air hockey",
+      "text": "A puck on a frictionless table gets a short sideways tap while sliding forward. After the tap, which path does it follow?",
+      "options": [
+        "Back to its original path",
+        "A continuous curve",
+        "A straight diagonal"
+      ],
+      "correct": 2,
+      "why": "The tap changes velocity. After the tap both components stay constant."
+    }
+  ],
+  "pendulum": [
+    {
+      "title": "Clock repair",
+      "text": "A clock gets a heavier bob on the same length of thread. At the same small release angle, what happens to the period?",
+      "options": ["No change", "It doubles", "It gets shorter"],
+      "correct": 0,
+      "why": "Increasing bob mass increases restoring force and inertia equally."
+    },
+    {
+      "title": "A longer swing",
+      "text": "A playground swing gets chains four times as long. With the same release angle, what happens to the period?",
+      "options": ["It halves", "It doubles", "It quadruples"],
+      "correct": 1,
+      "why": "Period is proportional to the square root of length. Four times the length means twice the period."
+    }
+  ]
+}
