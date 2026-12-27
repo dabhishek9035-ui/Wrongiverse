@@ -4,7 +4,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
-from . import accounts, mechanics, agents, discovery, live
+from . import accounts, mechanics, agents, discovery, live, projects
 
 load_dotenv(".env.local")
 app = FastAPI(title="Wrongiverse")
@@ -12,6 +12,7 @@ app.include_router(accounts.router)
 app.include_router(agents.router)
 app.include_router(discovery.router)
 app.include_router(live.router)
+app.include_router(projects.router)
 DB = Path("trials.sqlite")
 laws = ("mass", "size", "equal", "drag")
 models = (*laws, "unsure")

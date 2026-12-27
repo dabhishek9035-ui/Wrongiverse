@@ -1,27 +1,13 @@
 import { useState, useEffect } from "react";
-import { Sparkles, ArrowRight } from "lucide-react";
+import { Sparkles, ArrowRight, LoaderCircle } from "lucide-react";
 import { api, type Entry, type Result } from "./notebook";
-import {
-  catalog,
-  chooseLaw,
-  conditions,
-  defaults,
-  type Room,
-  type Settings,
-} from "./labs";
+import type { Settings } from "./labs";
+import type { Actions } from "./NotebookPanels";
 
 type Status = {
   configured: boolean;
   model?: string;
   connected?: boolean;
-  notice?: string;
-};
-type Proposal = {
-  s?: Settings;
-  room?: Room;
-  interpretation?: string;
-  question?: string;
-  source: string;
   notice?: string;
 };
 type Feedback = {
@@ -35,46 +21,45 @@ type Feedback = {
 };
 
 export function Guide({
+  notebook,
+  request,
+  busy,
   apply,
-}: {
-  apply: (s: Settings, belief: string, source: string) => void;
-}) {
+}: Actions & { apply: (e: Entry) => void }) {
   const [text, set] = useState(""),
-    [result, output] = useState<Proposal>(),
-    [busy, wait] = useState(false),
     [status, show] = useState<Status>(),
-    [error, fail] = useState("");
+    [step, progress] = useState(""),
+    [question, ask] = useState("");
   useEffect(() => {
     api("v3/agents/status")
       .then(show)
-      .catch(() => fail("Lab API unavailable."));
+      .catch(() => ask("Lab API unavailable."));
   }, []);
-  async function run(check = false) {
-    wait(true);
-    fail("");
-    try {
+  function run(check = false) {
+    request(async () => {
+      ask("");
       if (check) {
+        progress("Checking connection…");
         show(await api("v3/agents/check", {}));
         return;
       }
-      const response = await api("v3/agents/interpret", { text, room: "auto" });
-      if (response.question) {
-        output(response);
+      progress("Designing your simulation…");
+      const data = await api("v4/projects/generate", { text: text.trim() });
+      if (data.question) {
+        ask([data.notice, data.question].filter(Boolean).join(" · "));
         return;
       }
-      const s =
-        response.setup || chooseLaw(defaults[response.room], response.law);
-      if (s.room === "gravity") s.air = response.air;
-      output({ ...response, s });
-    } catch (e) {
-      fail(e.message);
-    } finally {
-      wait(false);
-    }
-  }
-  function change(t: string) {
-    set(t);
-    output(undefined);
+      progress("Saving your project…");
+      const saved = await notebook.append({
+        kind: "project",
+        reason: "",
+        belief: text.trim(),
+        project: data.project,
+        setup: data.setup,
+        seed: data.seed,
+      });
+      apply(saved);
+    });
   }
   return (
     <>
@@ -97,66 +82,62 @@ export function Guide({
         )}
       </div>
       <p>
-        What do you think will happen? The guide will match your idea to a
-        supported experiment.
+        Describe what happens and why. We’ll build a 3D experiment and save it
+        as a new project in your notebook.
       </p>
       <textarea
         autoFocus
         disabled={busy}
         value={text}
         maxLength={500}
-        onChange={(e) => change(e.target.value)}
-        placeholder="I think a heavier satellite goes around a planet faster…"
+        onChange={(e) => {
+          set(e.target.value);
+          ask("");
+        }}
+        placeholder="When I punch a wall, my hand feels more force than the wall."
         aria-label="Describe your belief"
       />
-      {!result && (
+      {!question && (
         <div className="examples">
           {[
+            "Punching a wall puts more force on my hand than on the wall.",
+            "When a truck hits a car, the heavier vehicle exerts more force.",
             "Heavier satellites orbit faster",
-            "A cart needs a continuous push",
-            "Longer pendulums swing faster",
           ].map((t) => (
-            <button disabled={busy} key={t} onClick={() => change(t)}>
+            <button disabled={busy} key={t} onClick={() => set(t)}>
               {t}
             </button>
           ))}
         </div>
       )}
-      {result?.notice && (
-        <p role="alert">{result.notice} · using local rules.</p>
-      )}
-      {result?.question && <p>{result.question}</p>}
-      {error && <p role="alert">{error}</p>}
-      {result?.s ? (
-        <>
-          <h3>
-            {catalog[result.s.room].title} lab · {result.source}
-          </h3>
-          <p>{result.interpretation}</p>
-          <p>{conditions(result.s)}</p>
-          <button
-            className="test"
-            onClick={() => apply(result.s!, text, result.source)}
-          >
-            Open this experiment <ArrowRight />
-          </button>
-        </>
-      ) : (
-        <button
-          className="test"
-          disabled={busy || text.trim().length < 2}
-          onClick={() => run()}
-        >
-          {busy ? "Working…" : "Design experiment"} <ArrowRight />
-        </button>
-      )}
+      {question && <p role="alert">{question}</p>}
+      <button
+        className="test"
+        disabled={busy || !notebook.ready || text.trim().length < 2}
+        onClick={() => run()}
+      >
+        {busy ? (
+          <>
+            <LoaderCircle className="spin" />
+            <span role="status">{step}</span>
+          </>
+        ) : (
+          <>
+            Generate project <ArrowRight />
+          </>
+        )}
+      </button>
       <p>
-        If connected, the guide sends this belief to OpenAI. Review the proposed
-        interpretation and adjust any illustrative settings in the lab.
+        Supports collisions, gravity, motion, pendulums and orbits. Your belief
+        goes to OpenAI if connected.{" "}
+        {notebook.profile
+          ? "Saved to " + notebook.profile.name + "."
+          : "Guest projects stay in this browser."}
       </p>
     </>
   );
 }
+
 export function Coach({
   entry: e,
   probe,

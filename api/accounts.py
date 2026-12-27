@@ -173,13 +173,22 @@ def leave(mode: Literal["logout", "delete"], request: Request, response: Respons
         response.delete_cookie(COOKIE)
 
 
+class ProjectInfo(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    source: str = Field(max_length=60)
+    interpretation: str = Field(max_length=800)
+    notice: str | None = Field(default=None, max_length=200)
+    revision: int = Field(default=1, ge=1)
+
+
 class Record(BaseModel):
     id: str = Field(pattern="^[0-9a-f-]{36}$")
     version: Literal[2]
     seed: int = Field(ge=0, le=999999)
     setup: Settings
     belief: str = Field(max_length=500)
-    kind: Literal["save", "trial", "reflection"]
+    kind: Literal["save", "trial", "reflection", "project"]
+    project: ProjectInfo | None = None
     reason: str = Field(default="", max_length=500)
     trial: Trial | None = None
     parent: str | None = Field(default=None, max_length=36)
@@ -189,6 +198,10 @@ class Record(BaseModel):
 
 @router.post("/records")
 def append(item: Record, request: Request):
+    if (item.kind == "project") != bool(item.project) or (
+        item.project and (item.trial or item.project.revision != 1)
+    ):
+        raise HTTPException(422, "Invalid project record.")
     with connection() as db:
         u = user(db, request)
         name = u["name"]

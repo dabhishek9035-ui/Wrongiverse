@@ -1,4 +1,24 @@
 {
+  "impact": [
+    {
+      "title": "Two skaters",
+      "text": "A lighter skater pushes a heavier skater. During the push, who feels a greater contact force?",
+      "options": [
+        "The lighter skater",
+        "The heavier skater",
+        "Both feel equal forces"
+      ],
+      "correct": 2,
+      "why": "The forces are equal in magnitude. The lighter skater accelerates more because the same force acts on less mass."
+    },
+    {
+      "title": "The catch",
+      "text": "A catcher stops a ball by drawing the glove back. While they touch, how does the force on the ball compare to the force on the glove?",
+      "options": ["Equal in magnitude", "Greater", "Smaller"],
+      "correct": 0,
+      "why": "Extending the stop changes the force over time. At every instant the pair still has equal magnitude and opposite directions."
+    }
+  ],
   "orbit": [
     {
       "title": "Farther from home",

@@ -7,6 +7,8 @@ import {
   ArrowRight,
   Bookmark,
   FlaskConical,
+  Box,
+  Plus,
 } from "lucide-react";
 
 export type Actions = {
@@ -174,26 +176,46 @@ export function HistoryPanel({
   busy,
   reopen,
   revisit,
-}: Actions & { reopen: (e: Entry) => void; revisit: (e: Entry) => void }) {
+  projects,
+  generate,
+  removed,
+}: Actions & {
+  reopen: (e: Entry) => void;
+  revisit: (e: Entry) => void;
+  projects: boolean;
+  generate: () => void;
+  removed: (id: string) => void;
+}) {
   const [filter, select] = useState("all"),
     [remove, confirm] = useState("");
   const items = n.entries.filter(
     (e) =>
       e.kind !== "reflection" &&
+      (!projects || e.kind === "project") &&
       (filter === "all" ||
         filter === e.kind ||
         (filter === "due" && due(n.entries, e))),
   );
   return (
     <>
-      <h2>Notebook</h2>
-      <div className="filters">
-        {["all", "save", "trial", "due"].map((v, i) => (
-          <button key={v} aria-pressed={filter === v} onClick={() => select(v)}>
-            {["All", "Saved", "Trials", "Review"][i]}
-          </button>
-        ))}
-      </div>
+      <h2>{projects ? "My projects" : "Notebook"}</h2>
+      {projects ? (
+        <button className="test" onClick={generate}>
+          New project <Plus />
+        </button>
+      ) : (
+        <div className="filters">
+          {["all", "save", "trial", "due"].map((v, i) => (
+            <button
+              key={v}
+              aria-pressed={filter === v}
+              onClick={() => select(v)}
+            >
+              {["All", "Saved", "Trials", "Review"][i]}
+            </button>
+          ))}
+        </div>
+      )}
       <p>
         {n.profile
           ? "Private to " + n.profile.name
@@ -202,9 +224,11 @@ export function HistoryPanel({
       </p>
       {!items.length && (
         <p>
-          {filter === "due"
-            ? "New transfer questions unlock 24 hours after each prediction."
-            : "Save a universe or test your belief to add a record."}
+          {projects
+            ? "Generate a project from a belief to see it here."
+            : filter === "due"
+              ? "New transfer questions unlock 24 hours after each prediction."
+              : "Save a universe or test your belief to add a record."}
         </p>
       )}
       {items.map((e) => (
@@ -213,17 +237,23 @@ export function HistoryPanel({
             <>
               <button className="entry" onClick={() => reopen(e)}>
                 <span>
-                  {e.kind === "save" ? (
+                  {e.project ? (
+                    <Box size={15} />
+                  ) : e.kind === "save" ? (
                     <Bookmark size={15} />
                   ) : (
                     <FlaskConical size={15} />
                   )}{" "}
-                  {catalog[e.setup.room].title} ·{" "}
-                  {e.kind === "save" ? "Saved universe" : "Trial"}{" "}
+                  {e.project
+                    ? e.project.title + " · v" + e.project.revision
+                    : catalog[e.setup.room].title +
+                      " · " +
+                      (e.kind === "save" ? "Saved universe" : "Trial")}
                 </span>
                 {e.belief}
                 <small>{conditions(e.setup)}</small>
                 <small>
+                  {e.project && e.project.source + " · "}
                   {new Date(e.created).toLocaleString()} · Station {e.seed}
                 </small>
               </button>
@@ -252,7 +282,12 @@ export function HistoryPanel({
             title="Remove record"
             disabled={busy}
             onClick={() =>
-              remove === e.id ? request(() => n.remove(e.id)) : confirm(e.id)
+              remove === e.id
+                ? request(async () => {
+                    await n.remove(e.id);
+                    if (e.project) removed(e.id);
+                  })
+                : confirm(e.id)
             }
           >
             {remove === e.id ? "Delete?" : <Trash2 size={15} />}

@@ -2,6 +2,12 @@ import type { Settings, Room } from "./labs.ts";
 
 // Scene units are normalized for display. Simulation values remain SI.
 export const kits = {
+  impact: {
+    mounts: [-2, 2],
+    camera: [12, 9, 2, 12],
+    instrument: "force",
+    depth: 5,
+  },
   orbit: {
     mounts: [0, 0],
     camera: [20, 16, 0, 15],
@@ -28,6 +34,7 @@ export const kits = {
   },
 };
 export const colorsByLab = {
+  impact: "#5de8ff",
   orbit: "#69f2cf",
   gravity: "#5de8ff",
   motion: "#ffaa5b",

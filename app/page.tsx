@@ -13,6 +13,7 @@ import {
   Timer,
   Satellite,
   Sparkles,
+  FolderOpen,
 } from "lucide-react";
 import {
   catalog,
@@ -20,6 +21,7 @@ import {
   lawTitle,
   measure,
   rooms,
+  isRoom,
   defaults,
   transferLaw,
   type Room,
@@ -37,6 +39,7 @@ const Observatory = dynamic(() => import("./Observatory"), { ssr: false });
 
 type Panel =
   | "guide"
+  | "projects"
   | "account"
   | "history"
   | "help"
@@ -52,6 +55,7 @@ type Workspace = {
   belief: string;
   source: string;
   entry?: Entry;
+  project?: Entry;
   weights: number[];
   seen: string[];
   name: string;
@@ -71,6 +75,7 @@ function fresh(s: Settings, seed = 1): Workspace {
 }
 function initial() {
   return {
+    impact: fresh(defaults.impact),
     gravity: fresh(defaults.gravity),
     motion: fresh(defaults.motion),
     pendulum: fresh(defaults.pendulum),
@@ -93,21 +98,36 @@ export default function App() {
     [version, bump] = useState(0);
   const [seed, setSeed] = useState(1);
   const dialog = useRef<HTMLDialogElement>(null);
+  const records = useRef(notebook.entries);
+  useEffect(() => {
+    records.current = notebook.entries;
+  }, [notebook.entries]);
   const workspace = labs[room || "gravity"],
     { s, belief, source, entry } = workspace;
   useEffect(() => {
     const sync = () => {
       host.stop();
-      const hash = location.hash.slice(1) as Room;
-      go(rooms.includes(hash) ? hash : null);
+      const hash = location.hash.slice(1);
+      go(isRoom(hash) ? hash : null);
       start(false);
       panel(null);
       expand(false);
+      if (hash.startsWith("project/") && notebook.ready) {
+        const project = records.current.find(
+          (e) => e.id === hash.slice(8) && e.kind === "project",
+        );
+        if (project) restore(project);
+        else {
+          fail("This project is unavailable in the current notebook.");
+          panel("projects");
+        }
+      }
     };
-    sync();
+    // Loading the notebook must not close a guide the learner just opened.
+    if (!notebook.ready || location.hash.startsWith("#project/")) sync();
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
-  }, []);
+  }, [notebook.ready]);
   useEffect(() => {
     if (modal) dialog.current?.showModal();
     function key(e: KeyboardEvent) {
@@ -121,13 +141,17 @@ export default function App() {
     panel(m);
     if (m === "belief") edit(belief);
   }
-  function visit(r: Room | null) {
+  function visit(r: Room | null, projectId?: string) {
     host.stop();
     go(r);
     open(null);
     start(false);
     expand(false);
-    history.pushState(null, "", "#" + (r || "observatory"));
+    history.pushState(
+      null,
+      "",
+      "#" + (projectId ? "project/" + projectId : r || "observatory"),
+    );
     window.scrollTo(0, 0);
   }
   function commit(w: Workspace, play = false) {
@@ -143,6 +167,7 @@ export default function App() {
   function update(config: Settings, text?: string, origin = "") {
     commit({
       ...fresh(config, workspace.seed),
+      project: workspace.project,
       belief: text || belief,
       source: text ? origin : source,
     });
@@ -180,6 +205,18 @@ export default function App() {
   const base = { setup: s, belief, seed: workspace.seed };
   function save() {
     request(async () => {
+      if (workspace.project) {
+        const updated = await notebook.revise(workspace.project, s, belief);
+        setLabs((l) => ({
+          ...l,
+          [s.room]: {
+            ...l[s.room],
+            project: updated,
+            saved: l[s.room].s === s,
+          },
+        }));
+        return;
+      }
       await notebook.append({ ...base, kind: "save", reason: "" });
       setLabs((l) => ({ ...l, [s.room]: { ...workspace, saved: true } }));
     });
@@ -214,17 +251,23 @@ export default function App() {
       if (window.innerWidth <= 760) window.scrollTo(0, 0);
     });
   }
-  function reopen(e: Entry, review = false) {
-    visit(e.setup.room);
+  function restore(e: Entry) {
+    go(e.setup.room);
     setSeed(e.seed);
     commit({
       ...fresh(e.setup, e.seed),
       belief: e.belief,
-      saved: e.kind === "save",
+      saved: e.kind === "save" || e.kind === "project",
+      project: e.kind === "project" ? e : undefined,
+      source: e.project?.source || "",
       entry: e.result ? e : undefined,
       weights: e.result?.posterior || prior,
       seen: e.result?.seen || [],
     });
+  }
+  function reopen(e: Entry, review = false) {
+    visit(e.setup.room, e.kind === "project" ? e.id : undefined);
+    restore(e);
     if (review) {
       later(true);
       open("transfer");
@@ -289,6 +332,15 @@ export default function App() {
           })}
         </nav>
         <button
+          className="projects-link"
+          title="My projects"
+          aria-label="My projects"
+          onClick={() => open("projects")}
+        >
+          <FolderOpen />
+          <span>Projects</span>
+        </button>
+        <button
           className="history"
           onClick={() => open("history")}
           aria-label="Experiment history"
@@ -323,6 +375,7 @@ export default function App() {
               const n = (seed % 999) + 1;
               setSeed(n);
               setLabs({
+                impact: fresh(defaults.impact, n),
                 gravity: fresh(defaults.gravity, n),
                 motion: fresh(defaults.motion, n),
                 pendulum: fresh(defaults.pendulum, n),
@@ -336,9 +389,11 @@ export default function App() {
       ) : (
         <>
           <Controls
-            key={room}
+            key={workspace.project?.id || room}
             {...{
               s,
+              project: workspace.project,
+              belief,
               source,
               update,
               open,
@@ -388,17 +443,24 @@ export default function App() {
             <p role="alert">{error || notebook.notice}</p>
           )}
           {modal === "account" && <Account {...actions} reset={reset} />}
-          {modal === "guide" && (
-            <Guide
-              apply={(s, belief, source) => {
-                visit(s.room);
-                commit({ ...fresh(s, seed), belief, source });
-              }}
-            />
-          )}
-          {modal === "history" && (
+          {modal === "guide" && <Guide {...actions} apply={(e) => reopen(e)} />}
+          {(modal === "history" || modal === "projects") && (
             <HistoryPanel
               {...actions}
+              projects={modal === "projects"}
+              generate={() => open("guide")}
+              removed={(id) => {
+                setLabs(
+                  (all) =>
+                    Object.fromEntries(
+                      Object.entries(all).map(([k, v]) => [
+                        k,
+                        v.project?.id === id ? fresh(defaults[k], v.seed) : v,
+                      ]),
+                    ) as typeof all,
+                );
+                if (workspace.project?.id === id) visit(null);
+              }}
               reopen={(e) => reopen(e)}
               revisit={(e) => reopen(e, true)}
             />
@@ -406,6 +468,11 @@ export default function App() {
           {modal === "help" && (
             <>
               <h2>Explore the observatory</h2>
+              <p>
+                Build from a belief creates a saved project. Open Projects to
+                return to one or generate another. Save changes updates the
+                current project and keeps earlier trials intact.
+              </p>
               <p>
                 Drag or use the arrow keys to move between stations. Choose a
                 platform or jump straight to a lab in the navigation bar. New

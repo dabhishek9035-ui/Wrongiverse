@@ -25,6 +25,11 @@ import {
 const Gravity = dynamic(() => import("./Scene"), { ssr: false });
 const Apparatus = dynamic(() => import("./Apparatus"), { ssr: false });
 const OrbitView = dynamic(() => import("./OrbitView"), { ssr: false });
+const ImpactView = dynamic(() => import("./ImpactView"), {
+  ssr: false,
+  loading: () => <p className="loading-rig">Assembling the collision rig…</p>,
+});
+import { contact, impactSeconds } from "./impact";
 import { minutesPerSecond, orbitAt } from "./orbits";
 import { Broadcast, type Snapshot, type Host } from "./Sharing";
 
@@ -46,15 +51,18 @@ export function Times({ s, compare }: { s: Settings; compare: boolean }) {
   );
 }
 export function Plot({ s }: { s: Settings }) {
-  const end = duration(s, true),
+  const end =
+      s.room === "impact" ? contact(s, true).duration : duration(s, true),
     low =
-      s.room === "orbit"
-        ? -Math.max(...s.axis) * (1 + s.eccentricity)
-        : s.room === "pendulum"
-          ? -s.angle
-          : 0;
+      s.room === "impact"
+        ? -Math.ceil(Math.max(...measure(s), ...measure(s, true)))
+        : s.room === "orbit"
+          ? -Math.max(...s.axis) * (1 + s.eccentricity)
+          : s.room === "pendulum"
+            ? -s.angle
+            : 0;
   const top =
-    s.room === "orbit"
+    s.room === "orbit" || s.room === "impact"
       ? -low
       : s.room === "gravity"
         ? s.height
@@ -64,7 +72,8 @@ export function Plot({ s }: { s: Settings }) {
   return (
     <figure>
       <figcaption>
-        {catalog[s.room].axis} over time ({s.room === "orbit" ? "min" : "s"}) ·
+        {catalog[s.room].axis} over time (
+        {s.room === "impact" ? "ms" : s.room === "orbit" ? "min" : "s"}) ·
         dashed lines show real physics
       </figcaption>
       <svg viewBox="0 0 340 128" role="img" aria-label="Measured trajectories">
@@ -72,7 +81,12 @@ export function Plot({ s }: { s: Settings }) {
         <text y="15">{+top.toFixed(1)}</text>
         <text y="106">{+low.toFixed(1)}</text>
         <text x="295" y="123">
-          {(s.room === "orbit" ? minutesPerSecond(s) * end : end).toFixed(2)}
+          {(s.room === "impact"
+            ? end * 1000
+            : s.room === "orbit"
+              ? minutesPerSecond(s) * end
+              : end
+          ).toFixed(2)}
         </text>
         {[false, true].flatMap((ref) =>
           [0, 1].map((i) => {
@@ -167,8 +181,11 @@ export function Simulator({
       prev = performance.now(),
       lastTick = 0;
     function frame(now: number) {
-      const t = Math.min(end, clock.current + ((now - prev) / 1000) * speed);
-      prev = now;
+      // The first frame timestamp can precede the event that started playback.
+      // Session time must never go backwards, even when rendering is delayed.
+      const step = Math.max(0, now - prev);
+      const t = Math.min(end, clock.current + (step / 1000) * speed);
+      prev = Math.max(prev, now);
       clock.current = t;
       if (now - lastTick > 33 || t === end) {
         tick(t);
@@ -226,7 +243,9 @@ export function Simulator({
                   {refMode ? "Real physics" : "Your universe"}
                 </b>
               )}
-              {s.room === "orbit" ? (
+              {s.room === "impact" ? (
+                <ImpactView {...props} s={s} time={time} />
+              ) : s.room === "orbit" ? (
                 <>
                   <OrbitView {...props} s={s} />
                   <div className="telemetry">
@@ -294,9 +313,23 @@ export function Simulator({
       </div>
       {done && (
         <div className="results">
+          {s.room === "impact" && <small>Peak force</small>}
           <Times s={s} compare={compare} />
           {report && <button onClick={report}>View report</button>}
         </div>
+      )}
+      {!viewer && s.room === "impact" && !done && (
+        <button
+          className="peak-seek"
+          onClick={() => {
+            run(false);
+            // Compare both worlds at one instant, the reference peak.
+            const ratio = contact(s).duration / contact(s, true).duration;
+            seek(compare ? 2.5 : 1.25 + 1.25 * ratio);
+          }}
+        >
+          {compare ? "Inspect reference peak" : "Inspect peak"}
+        </button>
       )}
       <div className="toolbar" inert={!!viewer}>
         <button
@@ -320,9 +353,11 @@ export function Simulator({
         </button>
         <div className="readout">
           <Timer />
-          {s.room === "orbit"
-            ? (time * minutesPerSecond(s)).toFixed(1) + " min"
-            : time.toFixed(2) + " s"}
+          {s.room === "impact"
+            ? (impactSeconds(s, time) * 1000).toFixed(1) + " ms"
+            : s.room === "orbit"
+              ? (time * minutesPerSecond(s)).toFixed(1) + " min"
+              : time.toFixed(2) + " s"}
         </div>
         <input
           type="range"

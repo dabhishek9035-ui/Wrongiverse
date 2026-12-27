@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { lawTitle, catalog, measure, rooms, type Settings } from "./labs";
+import { lawTitle, catalog, measure, isRoom, type Settings } from "./labs";
+import { impactName } from "./impact";
 import { prior } from "./physics";
 
 export type Policy = "fixed" | "adaptive";
@@ -20,10 +21,18 @@ export type Result = {
   seen: string[];
   correct: number;
 };
+export type ProjectInfo = {
+  title: string;
+  source: string;
+  interpretation: string;
+  notice?: string;
+  revision: number;
+};
 export type Entry = {
   version: 2;
   id: string;
-  kind: "trial" | "save" | "reflection";
+  kind: "trial" | "save" | "reflection" | "project";
+  project?: ProjectInfo;
   setup: Settings;
   created: number;
   seed: number;
@@ -122,7 +131,7 @@ function readGuest() {
   return entries;
 }
 export const compatible = (e: Entry) =>
-  e.version === 2 && rooms.includes(e.setup?.room) && !!lawTitle(e.setup);
+  e.version === 2 && isRoom(e.setup?.room) && !!lawTitle(e.setup);
 export const due = (entries: Entry[], e: Entry) =>
   e.kind === "trial" &&
   Date.now() - e.created >= 86400000 &&
@@ -177,14 +186,48 @@ export function useNotebook() {
       return entry;
     }
     if (item.trial) item.result = await api("v2/check", item.trial);
-    write([item, ...entries]);
+    write([item, ...readGuest()]);
     return item;
+  }
+  async function revise(entry: Entry, setup: Settings, belief: string) {
+    const project = entry.project!;
+    const change = { setup, belief, revision: project.revision };
+    if (profile) {
+      const updated: Entry = await api(
+        "v4/projects/" + entry.id,
+        change,
+        "PUT",
+      );
+      setProfile({
+        ...profile,
+        entries: entries.map((e) => (e.id === entry.id ? updated : e)),
+      });
+      return updated;
+    }
+    const latest = readGuest();
+    if (
+      latest.find((e) => e.id === entry.id)?.project?.revision !==
+      project.revision
+    )
+      throw Error("This project changed in another tab. Reload the notebook.");
+    const updated = {
+      ...entry,
+      setup,
+      belief,
+      project: {
+        ...project,
+        title: setup.room === "impact" ? impactName(setup) : project.title,
+        revision: project.revision + 1,
+      },
+    };
+    write(latest.map((e) => (e.id === entry.id ? updated : e)));
+    return updated;
   }
   async function remove(id: string) {
     if (profile) setProfile(await api("v2/records/" + id, undefined, "DELETE"));
     else
       write(
-        entries.filter(
+        readGuest().filter(
           (e) => e.id !== id && !(e.kind === "reflection" && e.parent === id),
         ),
       );
@@ -204,6 +247,7 @@ export function useNotebook() {
     setProfile,
     entries,
     append,
+    revise,
     remove,
     download,
     ready,

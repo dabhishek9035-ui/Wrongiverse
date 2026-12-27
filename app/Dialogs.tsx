@@ -15,6 +15,7 @@ import { api, type Entry } from "./notebook";
 import questions from "./questions.json";
 import { Coach } from "./Agents";
 import { Discovery } from "./Discovery";
+import { bodies, contact } from "./impact";
 export function Report({
   entry: e,
   probe,
@@ -38,6 +39,14 @@ export function Report({
         {conditions(s)} · {lab.measure}
       </p>
       <Times s={s} compare />
+      {s.room === "impact" && (
+        <p>
+          Peak force magnitudes · A is the {bodies[s.a].toLowerCase()} and B is
+          the {bodies[s.b].toLowerCase()}. Reference contact lasts{" "}
+          {(contact(s, true).duration * 1000).toFixed(2)} ms. The plot uses
+          opposite signs for the two force directions.
+        </p>
+      )}
       <Plot s={s} />
       <p>{lab.question}</p>
       <p>

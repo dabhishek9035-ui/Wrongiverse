@@ -1,4 +1,14 @@
 import { initial, laws, trajectory, type Setup } from "./physics.ts";
+import {
+  bodies,
+  contact,
+  endTime,
+  impactCatalog,
+  impactDefault,
+  ruleText,
+  sampleContact,
+  type Impact,
+} from "./impact.ts";
 
 import {
   orbitCatalog,
@@ -9,7 +19,9 @@ import {
   type Orbital,
 } from "./orbits.ts";
 export const rooms = ["gravity", "motion", "pendulum", "orbit"] as const;
-export type Room = (typeof rooms)[number];
+export type Room = (typeof rooms)[number] | "impact";
+export const isRoom = (key: string): key is Room =>
+  key === "impact" || rooms.some((r) => r === key);
 export const motionLaws = {
   push: "Motion needs a continuous push",
   inertia: "Newtonian inertia",
@@ -41,8 +53,9 @@ export type Swing = {
   angle: number;
   exponent: number;
 };
-export type Settings = Gravity | Motion | Swing | Orbital;
+export type Settings = Gravity | Motion | Swing | Orbital | Impact;
 export const defaults: Record<Room, Settings> = {
+  impact: impactDefault,
   orbit: orbital,
   gravity: { room: "gravity", ...initial },
   motion: {
@@ -65,6 +78,7 @@ export const defaults: Record<Room, Settings> = {
   },
 };
 export const catalog = {
+  impact: impactCatalog,
   orbit: orbitCatalog,
   gravity: {
     title: "Gravity",
@@ -127,6 +141,7 @@ export function lawTitle(s: Settings): string {
   return catalog[s.room].laws[s.law];
 }
 export function describe(s: Settings) {
+  if (s.room === "impact") return ruleText(s);
   if (s.room === "orbit")
     return {
       synchronous: "Period is fixed at the 10,000 km orbit value.",
@@ -159,6 +174,14 @@ export function describe(s: Settings) {
         ".";
 }
 export function explanation(s: Settings) {
+  if (s.room === "impact")
+    return (
+      "Each object pushes on the other with the same force in opposite directions at every instant of contact. " +
+      (s.b === "wall"
+        ? "The wall stays still because its supports balance the contact force."
+        : "Different masses can accelerate differently under equal forces.") +
+      " Deformation alone cannot tell you which force is greater."
+    );
   if (s.room === "orbit")
     return "At a fixed planet mass, period is proportional to the semi-major axis raised to 3/2. Doubling that axis takes about 2.83 times as long. Satellite mass cancels from the test-particle equations.";
   if (s.room === "motion")
@@ -172,6 +195,11 @@ export function explanation(s: Settings) {
     : "In a vacuum both spheres land together. Force and inertia scale together, so a = mg/m = g.";
 }
 export function chooseLaw(s: Settings, law: string): Settings {
+  if (s.room === "impact") {
+    if (!Object.hasOwn(impactCatalog.laws, law))
+      throw Error("Unknown collision rule.");
+    return { ...s, law: law as Impact["law"] };
+  }
   if (s.room === "orbit" && Object.hasOwn(orbitCatalog.laws, law))
     return {
       ...s,
@@ -295,6 +323,7 @@ export function swing(s: Swing, i: number, t: number, real = false) {
   return wave[j] + (wave[j + 1] - wave[j]) * (phase - j);
 }
 export function measure(s: Settings, real = false) {
+  if (s.room === "impact") return contact(s, real).peak;
   if (s.room === "orbit") return [0, 1].map((i) => minutes(s, i, real));
   return [0, 1].map((i) =>
     s.room === "gravity"
@@ -305,6 +334,7 @@ export function measure(s: Settings, real = false) {
   );
 }
 export function sample(s: Settings, i: number, t: number, real = false) {
+  if (s.room === "impact") return sampleContact(s, t, real).force[i];
   if (s.room === "orbit")
     return (i ? -1 : 1) * orbitAt(s, i, t * minutesPerSecond(s), real).x;
   return s.room === "gravity"
@@ -314,6 +344,7 @@ export function sample(s: Settings, i: number, t: number, real = false) {
       : swing(s, i, t, real);
 }
 export function duration(s: Settings, compare: boolean) {
+  if (s.room === "impact") return endTime;
   if (s.room === "orbit") return 8;
   const max = Math.max(...measure(s), ...(compare ? measure(s, true) : []));
   return s.room === "motion"
@@ -323,6 +354,21 @@ export function duration(s: Settings, compare: boolean) {
       : max;
 }
 export function conditions(s: Settings) {
+  if (s.room === "impact")
+    return (
+      "A · " +
+      bodies[s.a] +
+      " (" +
+      s.mass[0] +
+      " kg) → B · " +
+      bodies[s.b] +
+      " (" +
+      (s.b === "wall" ? "fixed" : s.mass[1] + " kg") +
+      ") · " +
+      s.speed +
+      " m/s · " +
+      s.material
+    );
   const common = "A / B · " + s.mass.join(" / ") + " kg";
   if (s.room === "orbit")
     return (
@@ -361,6 +407,8 @@ export function conditions(s: Settings) {
   );
 }
 export function fit(s: Settings, first: number, second: number) {
+  if (s.room === "impact")
+    throw Error("Adjust the force ratio in the impact controls.");
   if (s.room === "orbit")
     throw Error("Use the orbital controls to test a period law.");
   if (![first, second].every((n) => n > 0 && Number.isFinite(n)))

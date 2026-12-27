@@ -8,9 +8,16 @@ from pydantic import BaseModel, Field
 from pydantic import ValidationError
 from .accounts import guard
 from . import mechanics as m
+from . import designer
 
 router = APIRouter(prefix="/v3/agents", dependencies=[Depends(guard)])
 LABELS = {
+    "impact": {
+        "striker": "the moving object A feels more contact force from B",
+        "target": "the struck object B feels more contact force from A",
+        "massive": "the more massive object exerts the greater contact force",
+        "reciprocal": "both contact forces have equal magnitude and opposite directions",
+    },
     "gravity": {
         "mass": "heavier objects accelerate faster",
         "size": "larger objects fall faster",
@@ -37,6 +44,11 @@ LABELS = {
     },
 }
 MEASURES = {
+    "impact": (
+        "peak contact forces in newtons",
+        "Which body experiences the larger contact force?",
+        ["moving object A", "struck object B", "equal magnitudes"],
+    ),
     "gravity": (
         "impact times in seconds",
         "Which lands first?",
@@ -60,6 +72,7 @@ MEASURES = {
 }
 
 PRINCIPLES = {
+    "impact": "At each instant the contact forces on A and B are equal in magnitude and opposite in direction. The wall is supported. Acceleration and deformation may differ. These are idealized spring contacts, not injury predictions.",
     "orbit": "Period scales with semi-major axis ^ 1.5 and planet mass ^ -0.5. Satellite mass has no effect.",
     "gravity": "Mass and radius affect drag deceleration in air. All masses fall together in vacuum.",
     "motion": "After release only friction can slow a moving cart. At zero friction its velocity stays constant.",
@@ -163,7 +176,7 @@ TEXT = {"type": "string"}
 
 class Claim(BaseModel):
     text: str = Field(min_length=2, max_length=500)
-    room: Literal["gravity", "motion", "pendulum", "orbit", "auto"] = "auto"
+    room: Literal["gravity", "motion", "pendulum", "orbit", "impact", "auto"] = "auto"
 
 
 def plan(room, law, air):
@@ -196,7 +209,9 @@ def plan(room, law, air):
 def with_measurements(config, text):
     """Honor explicit units only. Unknown controls retain the illustrated defaults."""
     fields = {"mass": r"kg|kilograms?"}
-    if config.room == "gravity":
+    if config.room == "impact":
+        fields.update(speed=r"m/s|met(?:er|re)s? per second")
+    elif config.room == "gravity":
         fields["height"] = r"m|met(?:er|re)s?"
     elif config.room == "orbit":
         fields["axis"] = r"km|kilomet(?:er|re)s?"
@@ -248,6 +263,10 @@ def with_measurements(config, text):
 def local_claim(b):
     t = b.text.lower()
     room = b.room
+    if room in ("auto", "impact"):
+        law = designer.local_law(t)
+        if law or room == "impact":
+            return "impact", law
     if room == "auto":
         room = next(
             (
@@ -304,7 +323,11 @@ def interpret(b: Claim):
         "belief_interpreter",
         "Classify only the stated causal claim using this registry "
         + json.dumps(allowed)
-        + ". Never silently correct the learner. If ambiguous, opposite, missing a claim, or outside these labs, choose clarify and ask one precise question. Otherwise give one tentative paraphrase. For drops identify air vs vacuum if specified. Do not give away the answer.",
+        + ". Never silently correct the learner. In a collision A is the moving body (the fist in a punch), B the target. "
+        "Classify by which body RECEIVES the larger force. A force ON A means striker, a larger force EXERTED BY A means target. "
+        "Allow spelling errors such as asserts for exerts and then for than. "
+        "If ambiguous, missing a claim, or outside these labs, choose clarify and ask one precise question. "
+        "Otherwise give one tentative paraphrase. For drops identify air vs vacuum if specified. Do not give away the answer.",
         {"belief": b.text},
         {
             "law": enum(*laws, "clarify"),
@@ -318,13 +341,28 @@ def interpret(b: Claim):
     else:
         room, law = local_claim(b)
     meta = {"source": "OpenAI" if out else "Local rules", "notice": error}
+    if b.room in ("auto", "impact") and designer.local_parts(b.text):
+        explicit = designer.local_law(b.text)
+        if explicit and (
+            law == "clarify"
+            or room != "impact"
+            and re.search(r"\bforce\b", b.text, re.I)
+        ):
+            room, law = "impact", explicit
+            meta["source"] = "Local rules"
+            out = None
     if not room or not law or law == "clarify":
         return {
             **meta,
             "question": (
                 out["interpretation"]
                 if out
-                else "What changes and what do you expect to happen? Try describing the effect of mass, orbit size, force or pendulum length."
+                else (
+                    "Which object do you think feels more force, or do both feel equal force?"
+                    if designer.local_parts(b.text)
+                    and re.search(designer.CONTACT, b.text, re.I)
+                    else "What changes and what do you expect to happen? Try describing the effect of mass, orbit size, force or pendulum length."
+                )
             ),
         }
     medium = (
@@ -338,7 +376,20 @@ def interpret(b: Claim):
     )
     air = medium == "air" or medium == "unspecified" and law in ("drag", "equal")
     try:
-        setup = with_measurements(plan(room, law, air), b.text)
+        if room == "impact":
+            setup, issue = designer.design_contact(
+                b.text, law, structured if not error else lambda *_: (None, error), enum
+            )
+            law = setup.law
+            if not issue and not out:
+                meta["source"] = "Local rules + OpenAI scene"
+            if issue:
+                meta["notice"] = issue
+                if out:
+                    meta["source"] = "OpenAI + local scene"
+        else:
+            setup = plan(room, law, air)
+        setup = with_measurements(setup, b.text)
     except ValidationError as exc:
         problem = exc.errors()[0]
         return {
@@ -356,7 +407,9 @@ def interpret(b: Claim):
         "law": law,
         "air": air,
         "setup": setup,
-        "interpretation": out["interpretation"] if out else LABELS[room][law],
+        "interpretation": (
+            out["interpretation"] if out and room != "impact" else LABELS[room][law]
+        ),
     }
 
 
@@ -399,7 +452,10 @@ def coach(c: Conversation):
     # A student can change their mind. Keep the initial belief, selected
     # world law and its fictional measurements out of rationale classification.
     def conditions(cfg):
-        return cfg.model_dump(exclude={"law", "loss", "exponent"})
+        settings = cfg.model_dump(exclude={"law", "loss", "exponent", "ratio"})
+        if cfg.room == "impact" and cfg.b == "wall":
+            settings["mass"] = [cfg.mass[0], "fixed support"]
+        return settings
 
     data = {
         "learner_reason": c.reason,
@@ -421,19 +477,31 @@ def coach(c: Conversation):
     if s.room == "motion":
         data["release_and_final_speeds_m_s"] = m.coast(s, 0, "inertia")[:2]
     allowed = list(LABELS[s.room])
+    stated = None
+    if s.room == "impact":
+        # Preserve an explicit direction in the written reason, independent
+        # of the selected law and the correct answer shown in the report.
+        stated = designer.local_law(c.reason, (s.a, s.b))
+        if stated:
+            data["stated_hypothesis"] = LABELS[s.room][stated]
     out, error = structured(
         "reasoning_coach",
         "First classify ONLY learner_reason by its meaning, even when it is false. "
         "Choose uncertain for missing or unclear reasons. Never classify the original "
         "world rule, the prediction or the measured result as the learner's reason. "
         "Use reference_principle and reference_AB as the only physical evidence. "
+        "A stated_hypothesis describes the student's claim, not the ground truth. "
         "Never infer understanding from correctness alone. In answer, respond directly to "
         "the learner question or give feedback about their reasoning in two brief sentences. "
         "In probe ask one Socratic question about the setup in test_by_hypothesis for "
         "your chosen hypothesis. If absent use recommended_experiment or a new situation. "
         "Do not reveal the next result.",
         data,
-        {"hypothesis": enum(*allowed, "uncertain"), "answer": TEXT, "probe": TEXT},
+        {
+            "hypothesis": enum(stated) if stated else enum(*allowed, "uncertain"),
+            "answer": TEXT,
+            "probe": TEXT,
+        },
     )
     if not out:
         out = {
@@ -445,7 +513,7 @@ def coach(c: Conversation):
         }
     # Predictions update the posterior once. A stated rationale instead suggests
     # a separate counterexample without double-counting correlated evidence.
-    h = out["hypothesis"] if c.reason.strip() else "uncertain"
+    h = stated or (out["hypothesis"] if c.reason.strip() else "uncertain")
     evidence = None
     if h in allowed and h != m.REAL[s.room]:
         hypothetical = m.expected(s, h)

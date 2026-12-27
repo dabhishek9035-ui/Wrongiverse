@@ -11,6 +11,7 @@ WRONGIVERSE lets students explore the consequences of a belief, predict what wou
 | V1 · Working prototype | Describe a belief, explore it, predict, compare and explain | One authored chamber assembled with configurable apparatus, objects and physical laws | A complete, reproducible session that distinguishes competing explanations |
 | V2 · Learning platform | Move between connected labs, revisit experiments and test a belief in a new setting | Procedural layouts assembled from reviewed modules with shared rules | Multiple validated labs, reliable saved sessions and a pilot evaluation |
 | V3 · Research platform | Propose a new relationship and investigate it across larger environments | Constrained equation discovery and procedural environments built around validated experiments | Independent validation of new models and measured benefit from adaptive teaching |
+| V4 · Project builder | Enter a belief, open a generated 3D project, save edits and revisit trials | The interpreter selects a law and the scene designer combines supported objects and material presets | Verify object roles, measurements, replay and access controls before expanding the available models |
 
 The sequence is dependency-driven. The V1 schedule assumes four full-time contributors and six weeks. V2 and V3 have milestone gates because their scope depends on pilot results. All performance and quality thresholds below are proposed targets.
 
@@ -197,6 +198,24 @@ Complete text-to-3D generation is an optional research experiment. Generated sce
 - [x] The learned policy runs separately from the application. The V2 selector remains active.
 - [x] Research reports distinguish simulated learner results from observed student outcomes and disclose uncertainty.
 - [ ] Evaluate classroom outcomes and accessibility with consent before extending the preview to a larger study.
+
+## V4 · Project builder
+
+**Implemented locally.** Choose **Build from a belief** or **Projects** → **New project**. The interpreter checks which model the claim describes. For a collision the scene designer assigns the moving body, target and contact surface. The server checks both sets of measurements. Saving creates a unique project in the guest or account notebook and opens it in the simulator.
+
+| Track | Current capability | Next validation |
+|---|---|---|
+| 4.1 · Project generation | Existing four labs plus generated contact experiments with a saved seed, editable settings and a private link | Expand test cases for paraphrases, mixed units and conflicting claims |
+| 4.2 · Scene composition | Seven strikers, six targets and four contact presets assembled in Three.js | Review more object combinations for alignment and visibility |
+| 4.3 · Physics | One-dimensional elastic contact with a fixed support or moving target, plus three hypothetical force rules | Validate a dissipative model before offering permanent deformation or real material estimates |
+| 4.4 · Teaching | Prediction, force meters, synchronized replay, signed force curves, coaching and follow-up experiments | Independently review the impact question bank and calibrate learner responses |
+| 4.5 · Persistence | Revision checks on saved changes, separate guest and account records, export and removal | Test concurrent classroom use before public hosting |
+
+### Reproducible example
+
+Enter “Punching a wall puts more force on my hand than on the wall.” The [generated comparison](docs/impact-comparison.png) uses a gloved test mass, supported wall and two force sensors. With the illustrative defaults, choosing **Inspect reference peak** in Compare mode freezes the two worlds at the same instant. The learner’s model assigns the hand 1.6 times the wall force. The reference always gives both objects equal force magnitudes.
+
+The current project builder uses a bounded set of validated models. General 3D contact, additional domains such as buoyancy and unconstrained text-to-3D generation remain future work.
 
 ## Ownership and first actions
 

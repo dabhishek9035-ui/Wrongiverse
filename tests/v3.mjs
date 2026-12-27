@@ -6,6 +6,20 @@ const browser = await chromium.launch({
 });
 const p = await browser.newPage({ viewport: { width: 1366, height: 850 } });
 const errors = [];
+p.on("request", (r) => {
+  if (r.url().endsWith("/v3/live/update")) {
+    const frame = r.postDataJSON()?.state;
+    if (frame && !(frame.time >= 0 && frame.time <= 120)) {
+      errors.push("Invalid playback time: " + frame.time);
+    }
+  }
+});
+p.on("response", async (r) => {
+  if (r.url().endsWith("/v3/live/update") && r.status() === 422) {
+    const body = await r.json();
+    console.log("Rejected fields", body.detail.map((v) => v.loc));
+  }
+});
 p.on("pageerror", (e) => errors.push(e.message.slice(0, 160)));
 p.on("console", (m) => {
   if (m.type() === "error") errors.push(m.text().slice(0, 220));
@@ -20,13 +34,24 @@ async function shot(name) {
 }
 try {
   if (!live) {
-    await p.route("**/api/v3/agents/interpret", (r) =>
+    await p.route("**/api/v4/projects/generate", (r) =>
       r.fulfill({
         json: {
-          room: "orbit",
-          law: "payload",
-          source: "Local rules",
-          interpretation: "Heavier satellites orbit faster",
+          seed: 12,
+          project: {
+            title: "Satellite orbits",
+            source: "Local rules",
+            interpretation: "Heavier satellites orbit faster",
+            revision: 1,
+          },
+          setup: {
+            room: "orbit",
+            law: "payload",
+            mass: [4, 1],
+            axis: [14000, 14000],
+            planet: 1,
+            eccentricity: 0.12,
+          },
         },
       }),
     );
@@ -70,11 +95,9 @@ try {
     .fill(
       "I think a heavier satellite goes around the planet faster in an orbit of the same size.",
     );
-  await click("Design experiment");
-  await button("Open this experiment").waitFor();
-  console.log("Interpreter", await p.locator("dialog h3").innerText());
-  if (live) assert.match(await p.locator("dialog h3").innerText(), /OpenAI/);
-  await click("Open this experiment");
+  await click("Generate project");
+  await p.getByRole("heading", { name: "Orbits lab" }).waitFor();
+  if (live) assert.match(await p.locator("aside").innerText(), /OpenAI/);
   assert.equal(await p.locator(".belief select").inputValue(), "payload");
   await p.locator(".tag").first().waitFor();
   await shot("orbits");
@@ -110,7 +133,7 @@ try {
   await click("Experiment history");
   await p
     .locator("dialog .entry")
-    .filter({ hasText: "a heavier satellite" })
+    .filter({ hasText: "Orbits · Trial" })
     .click();
   await p.getByText("Experiment report").waitFor();
   assert.equal(await p.locator(".belief select").inputValue(), "payload");

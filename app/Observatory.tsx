@@ -37,6 +37,7 @@ function Station({ node, seed, visit }: { node: Point } & Props) {
     });
   });
   const s = defaults[node.room];
+  // Custom collision projects open directly from the notebook.
   const color = colorsByLab[node.room];
   return (
     <group
@@ -103,7 +104,7 @@ function Station({ node, seed, visit }: { node: Point } & Props) {
             </group>
           ))}
         </>
-      ) : (
+      ) : s.room === "impact" ? null : (
         <Rig
           plan={plan}
           clock={clock}

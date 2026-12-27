@@ -7,6 +7,7 @@ from pathlib import Path
 from statistics import mean
 from .accounts import connection
 from .orbits import Orbit
+from .impact import Impact
 from .mechanics import (
     Gravity,
     Motion,
@@ -141,6 +142,7 @@ def calibration(rows):
             "motion": Motion,
             "pendulum": Swing,
             "orbit": Orbit,
+            "impact": Impact,
         }[row["room"]]
         config = model.model_validate_json(row["settings"])
         groups[row["room"]].append(expected(config, row["label"]) == int(row["choice"]))

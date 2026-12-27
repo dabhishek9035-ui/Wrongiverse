@@ -4,7 +4,7 @@ import math
 from typing import Annotated, Literal
 from pydantic import BaseModel, Field, ConfigDict
 from scipy.special import ellipk
-from . import orbits
+from . import orbits, impact
 
 Mass = Annotated[float, Field(ge=0.5, le=10)]
 Length = Annotated[float, Field(ge=0.5, le=3)]
@@ -44,15 +44,22 @@ class Swing(Experiment):
 
 
 Settings = Annotated[
-    Gravity | Motion | Swing | orbits.Orbit, Field(discriminator="room")
+    Gravity | Motion | Swing | orbits.Orbit | impact.Impact, Field(discriminator="room")
 ]
 MODELS = {
+    "impact": impact.LAWS,
     "orbit": orbits.LAWS,
     "gravity": ["mass", "size", "equal", "drag"],
     "motion": ["push", "inertia", "frictionless", "instant"],
     "pendulum": ["heavy", "long", "ideal", "same"],
 }
-REAL = {"gravity": "drag", "motion": "inertia", "pendulum": "ideal", "orbit": "kepler"}
+REAL = {
+    "gravity": "drag",
+    "motion": "inertia",
+    "pendulum": "ideal",
+    "orbit": "kepler",
+    "impact": "reciprocal",
+}
 
 
 def coast(s, i, law):
@@ -66,6 +73,8 @@ def coast(s, i, law):
 
 
 def value(s, i, law):
+    if isinstance(s, impact.Impact):
+        return impact.forces(s, law)[i]
     if isinstance(s, orbits.Orbit):
         return orbits.minutes(s, i, law)
     if isinstance(s, Motion):
@@ -91,6 +100,9 @@ def value(s, i, law):
 
 
 def expected(s, law):
+    if isinstance(s, impact.Impact):
+        a, b = impact.forces(s, law)
+        return 2 if a == b else int(b > a)
     if isinstance(s, orbits.Orbit):
         return orbits.outcome(s, law)
     if isinstance(s, Motion):
@@ -101,6 +113,8 @@ def expected(s, law):
 
 
 def options(s):
+    if isinstance(s, impact.Impact):
+        return impact.experiments(s)
     if isinstance(s, orbits.Orbit):
         return orbits.experiments(s)
     if isinstance(s, Motion):
